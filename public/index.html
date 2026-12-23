@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilgi Adası</title>
+  <style>
+    :root {
+      --bg: #eef3f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --err-bg: #fee2e2;
+      --err-ink: #991b1b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #e0ecff 0%, var(--bg) 220px);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 18px 48px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    h1, h2, h3, h4 { margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    input, select, button {
+      font: inherit;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      padding: 10px 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--accent);
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: scale(0.99); }
+    button.secondary { background: #fff; color: var(--ink); border-color: var(--border); }
+    button.secondary:hover:not(:disabled) { background: #f8fafc; }
+    button.danger { background: #dc2626; border-color: #dc2626; }
+    button.danger:hover:not(:disabled) { background: #b91c1c; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .topic-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topic-card.locked { opacity: 0.62; background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .opt-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+    .opt-key {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-weight: 600; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .feedback.err { background: var(--err-bg); color: var(--err-ink); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="authView" class="card">
+      <h1>🏝️ Bilgi Adası</h1>
+      <p class="muted">Konuları keşfet, puan topla, avatarını yükselt ve sınıf sıralamasında yerini al.</p>
+      <div class="row" style="margin: 14px 0 12px;">
+        <button id="showLoginBtn" class="tab active" type="button">Giriş Yap</button>
+        <button id="showRegBtn" class="tab" type="button">Kayıt Ol</button>
+      </div>
+      <div class="row">
+        <input id="authName" placeholder="Takma ad (2-16 karakter)" />
+        <input id="authPass" type="password" placeholder="Şifre (en az 4 karakter)" />
+        <select id="authGrade">
+          <option value="5">5. Sınıf</option>
+          <option value="6">6. Sınıf</option>
+          <option value="7">7. Sınıf</option>
+          <option value="8">8. Sınıf</option>
+        </select>
+        <button id="authSubmitBtn" type="button">Giriş Yap</button>
+      </div>
+      <p id="authMsg" class="muted" style="color: #dc2626; margin-top: 10px;"></p>
+    </div>
+
+    <div id="appView" class="hidden">
+      <div class="card">
+        <div class="between">
+          <div>
+            <h2 id="userTitle"></h2>
+            <div id="userGift" class="muted" style="color: var(--ok-ink); font-weight: 600;"></div>
+          </div>
+          <button id="logoutBtn" class="secondary" type="button">Çıkış</button>
+        </div>
+        <div id="userPills" class="pills"></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="map" type="button">🗺️ Konu Haritası</button>
+        <button class="tab" data-tab="modes" type="button">🎮 Modlar</button>
+        <button class="tab" data-tab="shop" type="button">🛍️ Mağaza</button>
+        <button class="tab" data-tab="board" type="button">🏆 Sıralama</button>
+        <button class="tab" data-tab="stats" type="button">📊 İstatistik</button>
+        <button class="tab" data-tab="settings" type="button">⚙️ Ayarlar</button>
+        <button id="adminTabBtn" class="tab hidden" data-tab="admin" type="button">🛠️ Yönetim</button>
+      </div>
+
+      <div id="tab-map" class="card">
+        <div class="between" style="margin-bottom: 12px;">
+          <div>
+            <h3>Konu Haritası</h3>
+            <p class="muted" style="margin: 0;">Açık konuları çözerek sıradaki konunun kilidini aç.</p>
+          </div>
+          <span id="mapCompletion" class="badge"></span>
+        </div>
+        <div id="topicsGrid" class="grid"></div>
+      </div>
+
+      <div id="tab-modes" class="card hidden">
+        <h3>Oyun Modları</h3>
+        <p class="muted" style="margin-bottom: 14px;">Farklı kurallarla ekstra puan ve altın kazan.</p>
+        <div class="grid">
+          <div class="topic-card">
+            <div>
+              <span class="badge">Günlük</span>
+              <h4 style="margin-top: 8px;">📅 Günlük Görev</h4>
+              <div class="muted">Günde bir kez ekstra altın ödülü verir.</div>
+            </div>
+            <button id="modeDailyBtn" type="button">Başla</button>
+          </div>
+          <div class="topic-card">
+            <div>
+              <span class="badge">60 Saniye</span>
+              <h4 style="margin-top: 8px;">⏱️ Zamana Karşı</h4>
+              <div class="muted">Süre dolmadan olabildiğince çok soru çöz.</div>
+            </div>
+            <button id="modeTimeBtn" type="button">Başla</button>
+          </div>
+          <div class="topic-card">
+            <div>
+              <span class="badge">Seri</span>
+              <h4 style="margin-top: 8px;">♾️ Sonsuz Seri</h4>
+              <div class="muted">İlk yanlışta biter; seriyle puanını katla.</div>
+            </div>
+            <button id="modeEndlessBtn" type="button">Başla</button>
+          </div>
+          <div class="topic-card">
+            <div>
+              <span class="badge">Tekrar</span>
+              <h4 style="margin-top: 8px;">🔁 Hatalarım</h4>
+              <div class="muted">Daha önce yanlış yaptığın soruları tekrar çöz.</div>
+            </div>
+            <button id="modeMistakesBtn" type="button">Başla</button>
+          </div>
+          <div class="topic-card">
+            <div>
+              <span class="badge">3 Can</span>
+              <h4 style="margin-top: 8px;">🐉 Boss Savaşı</h4>
+              <div class="muted">Üç canla zorlu soruları geçip ödül kazan.</div>
+            </div>
+            <button id="modeBossBtn" type="button">Başla</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-game" class="card hidden">
+        <div class="between" style="margin-bottom: 12px;">
+          <span id="qProgress" class="badge"></span>
+          <span id="qExtra" class="muted"></span>
+        </div>
+        <h3 id="qText" style="margin-bottom: 16px; font-size: 20px;"></h3>
+        <div id="qOptions"></div>
+        <div id="qFillBox" class="row hidden">
+          <input id="qFillInput" placeholder="Cevabını yaz ve Enter'a bas..." />
+          <button id="qFillSendBtn" type="button">Gönder</button>
+        </div>
+        <div id="qFeedback" class="feedback hidden"></div>
+        <div class="row" style="margin-top: 14px;">
+          <button id="qNextBtn" class="hidden" type="button">Sonraki Soru</button>
+          <button id="qQuitBtn" class="secondary" type="button">Haritaya Dön</button>
+        </div>
+      </div>
+
+      <div id="tab-shop" class="card hidden">
+        <h3>Avatar Mağazası</h3>
+        <p class="muted" style="margin-bottom: 14px;">Kazandığın altınlarla yeni avatarlar aç veya kullan.</p>
+        <div id="shopGrid" class="grid"></div>
+      </div>
+
+      <div id="tab-board" class="card hidden">
+        <h3>Sıralama</h3>
+        <div class="row" style="margin-bottom: 12px;">
+          <select id="boardPeriod">
+            <option value="week">Bu Hafta</option>
+            <option value="month">Bu Ay</option>
+            <option value="all">Tüm Zamanlar</option>
+          </select>
+          <label class="row muted"><input type="checkbox" id="boardMine" /> Sadece kendi sınıfım</label>
+          <button id="boardRefreshBtn" type="button">Yenile</button>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Oyuncu</th><th>Sınıf</th><th>Puan</th></tr></thead>
+          <tbody id="boardBody"></tbody>
+        </table>
+      </div>
+
+      <div id="tab-stats" class="card hidden">
+        <h3>İstatistiklerim</h3>
+        <div id="statsSummary" class="pill" style="display: inline-block; margin-bottom: 14px;"></div>
+        <div id="statsTopics"></div>
+      </div>
+
+      <div id="tab-settings" class="card hidden">
+        <h3>Ayarlar</h3>
+        <div class="row" style="margin-bottom: 16px;">
+          <label class="muted">Sınıfın:</label>
+          <select id="setGrade">
+            <option value="5">5. Sınıf</option>
+            <option value="6">6. Sınıf</option>
+            <option value="7">7. Sınıf</option>
+            <option value="8">8. Sınıf</option>
+          </select>
+          <button id="saveGradeBtn" type="button">Sınıfı Kaydet</button>
+        </div>
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+        <h4>Hesabı Sil</h4>
+        <div class="row">
+          <input id="delPass" type="password" placeholder="Onay için şifren" />
+          <button id="delAccBtn" class="danger" type="button">Hesabımı Kalıcı Sil</button>
+        </div>
+      </div>
+
+      <div id="tab-admin" class="card hidden">
+        <h3>Yönetim Paneli</h3>
+        <div class="row" style="margin-bottom: 12px;">
+          <select id="adminTopicSelect"></select>
+        </div>
+        <div class="card" style="background: #f8fafc;">
+          <h4>Yeni Soru Ekle</h4>
+          <div class="row" style="margin-bottom: 8px;">
+            <input id="newQText" placeholder="Soru metni" style="flex: 2;" />
+            <select id="newQType">
+              <option value="mc">Çoktan Seçmeli</option>
+              <option value="tf">Doğru / Yanlış</option>
+              <option value="fill">Boşluk Doldurma</option>
+            </select>
+            <input id="newQLevel" type="number" min="1" max="5" value="1" style="width: 80px;" />
+          </div>
+          <div class="row">
+            <input id="newQOpts" placeholder="Şıklar (virgülle ayır: A, B, C, D)" style="flex: 2;" />
+            <input id="newQAns" placeholder="Doğru cevap" style="flex: 1;" />
+            <button id="addQBtn" type="button">Soru Kaydet</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Soru</th><th>Tür</th><th>Cevap</th><th>İşlem</th></tr></thead>
+          <tbody id="adminQBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let authMode = "login";
+    let user = null;
+    let gameId = null;
+    let currentQ = null;
+    let answeredCurrent = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    async function api(path, body = {}) {
+      const res = await fetch("/api" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "İstek başarısız.");
+      return data;
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      $("showLoginBtn").classList.toggle("active", mode === "login");
+      $("showRegBtn").classList.toggle("active", mode === "register");
+      $("authGrade").classList.toggle("hidden", mode !== "register");
+      $("authSubmitBtn").textContent = mode === "login" ? "Giriş Yap" : "Kayıt Ol";
+      $("authMsg").textContent = "";
+    }
+
+    $("showLoginBtn").onclick = () => setAuthMode("login");
+    $("showRegBtn").onclick = () => setAuthMode("register");
+
+    $("authSubmitBtn").onclick = async () => {
+      $("authMsg").textContent = "";
+      try {
+        const payload = {
+          name: $("authName").value.trim(),
+          pass: $("authPass").value,
+          grade: Number($("authGrade").value)
+        };
+        user = authMode === "login"
+          ? await api("/login", payload)
+          : await api("/register", payload);
+        enterApp();
+      } catch (err) {
+        $("authMsg").textContent = err.message;
+      }
+    };
+
+    function enterApp() {
+      $("authView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+      $("adminTabBtn").classList.toggle("hidden", user.role !== "admin");
+      renderHeader();
+      renderTopics();
+      renderShop();
+      $("setGrade").value = String(user.grade);
+    }
+
+    function renderHeader() {
+      $("userTitle").textContent = `${user.avatar} ${user.name}`;
+      $("userGift").textContent = user.gift ? `+${user.gift} günlük hediye altın eklendi!` : "";
+      $("userPills").innerHTML = [
+        `<span class="pill">🎓 ${user.grade}. Sınıf</span>`,
+        `<span class="pill">⭐ Seviye ${user.level} (${user.xp} XP)</span>`,
+        `<span class="pill">🪙 ${user.coins} Altın</span>`,
+        `<span class="pill">🔥 ${user.dayStreak} Gün Seri</span>`
+      ].join("");
+    }
+
+    function renderTopics() {
+      const grid = $("topicsGrid");
+      grid.innerHTML = "";
+      const passedCount = user.topics.filter((t) => t.best >= 1).length;
+      $("mapCompletion").textContent = `Tamamlanan: ${passedCount} / ${user.topics.length}`;
+
+      for (const t of user.topics) {
+        const div = document.createElement("div");
+        div.className = "topic-card" + (t.open ? "" : " locked");
+        div.innerHTML = `
+          <div>
+            <div class="between" style="margin-bottom: 8px;">
+              <span class="badge">${t.grade}. Sınıf • ${t.subject}</span>
+              <span class="muted">En iyi: ${t.best}</span>
+            </div>
+            <h4 style="margin: 4px 0;">${t.name}</h4>
+            <div class="muted">${t.theme}</div>
+          </div>
+          <button type="button" ${t.open ? "" : "disabled"}>${t.open ? "Başla" : "🔒 Kilitli"}</button>
+        `;
+        const btn = div.querySelector("button");
+        if (t.open) btn.onclick = () => startGame("classic", t.id);
+        grid.appendChild(div);
+      }
+    }
+
+    function renderShop() {
+      const grid = $("shopGrid");
+      grid.innerHTML = "";
+      const items = [["🦊", 0], ...Object.entries(user.shop)];
+      for (const [icon, price] of items) {
+        const owned = icon === "🦊" || user.owned.includes(icon);
+        const active = user.avatar === icon;
+        const div = document.createElement("div");
+        div.className = "topic-card";
+        div.innerHTML = `
+          <div>
+            <div style="font-size: 36px; margin-bottom: 8px;">${icon}</div>
+            <div class="muted">${owned ? (active ? "Kullanımda" : "Sahip olunan") : price + " Altın"}</div>
+          </div>
+          <button type="button" ${active ? "disabled" : ""}>${active ? "Seçili" : owned ? "Kullan" : "Satın Al"}</button>
+        `;
+        div.querySelector("button").onclick = async () => {
+          try {
+            await api("/shop", { item: icon });
+            user = await api("/me");
+            renderHeader();
+            renderShop();
+          } catch (e) {
+            alert(e.message);
+          }
+        };
+        grid.appendChild(div);
+      }
+    }
+
+    function showTab(name) {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      ["map", "modes", "game", "shop", "board", "stats", "settings", "admin"].forEach((t) => {
+        $("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      if (name === "board") loadBoard();
+      if (name === "stats") loadStats();
+      if (name === "admin") loadAdmin();
+    }
+
+    document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
+      btn.onclick = () => showTab(btn.dataset.tab);
+    });
+
+    async function startGame(mode, topic = null) {
+      try {
+        const res = await api("/start", { mode, topic });
+        gameId = res.id;
+        showTab("game");
+        await nextQuestion();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function nextQuestion() {
+      answeredCurrent = false;
+      $("qFeedback").classList.add("hidden");
+      $("qNextBtn").classList.add("hidden");
+      $("qOptions").innerHTML = "";
+      $("qFillBox").classList.add("hidden");
+      $("qFillInput").value = "";
+
+      const d = await api("/next", { id: gameId });
+      if (d.done) {
+        currentQ = null;
+        $("qProgress").textContent = "Oyun Tamamlandı";
+        $("qExtra").textContent = "";
+        $("qText").textContent =
+          `Doğru: ${d.correct} • Yanlış: ${d.wrong} • Puan: ${d.points}` +
+          (d.bonus ? ` • Bonus: +${d.bonus} altın` : "");
+        user = await api("/me");
+        renderHeader();
+        renderTopics();
+        return;
+      }
+
+      currentQ = d;
+      $("qProgress").textContent = d.total ? `Soru ${d.n} / ${d.total}` : `Soru ${d.n}`;
+      const extras = [];
+      if (d.left !== null) extras.push(`⏳ ${d.left}sn`);
+      if (d.lives !== null) extras.push(`❤️ ${d.lives}`);
+      extras.push(`Seviye ${d.level}`);
+      $("qExtra").textContent = extras.join(" • ");
+      $("qText").textContent = d.text;
+
+      if (d.type === "fill" || !Array.isArray(d.options) || d.options.length === 0) {
+        $("qFillBox").classList.remove("hidden");
+        $("qFillInput").focus();
+      } else {
+        d.options.forEach((opt, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "opt-btn";
+          btn.type = "button";
+          btn.innerHTML = `<span class="opt-key">${idx + 1}</span><span>${opt}</span>`;
+          btn.onclick = () => sendAnswer(opt);
+          $("qOptions").appendChild(btn);
+        });
+      }
+    }
+
+    async function sendAnswer(ans) {
+      if (!currentQ || answeredCurrent) return;
+      answeredCurrent = true;
+      document.querySelectorAll(".opt-btn").forEach((b) => (b.disabled = true));
+      try {
+        const r = await api("/answer", { id: gameId, answer: ans });
+        const fb = $("qFeedback");
+        fb.classList.remove("hidden", "ok", "err");
+        fb.classList.add(r.ok ? "ok" : "err");
+        fb.textContent = r.ok
+          ? `Doğru! +${r.pts} puan${r.explain ? " — " + r.explain : ""}`
+          : `Yanlış. Doğru cevap: ${r.answer}${r.explain ? " — " + r.explain : ""}`;
+        $("qNextBtn").classList.remove("hidden");
+      } catch (e) {
+        answeredCurrent = false;
+        alert(e.message);
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ($("tab-game").classList.contains("hidden") || !currentQ) return;
+      if (!answeredCurrent && ["1", "2", "3", "4"].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (Array.isArray(currentQ.options) && currentQ.options[idx] !== undefined) {
+          sendAnswer(currentQ.options[idx]);
+        }
+      } else if (!$("qFillBox").classList.contains("hidden") && !answeredCurrent && e.key === "Enter") {
+        sendAnswer($("qFillInput").value);
+      } else if (answeredCurrent && e.key === "Enter" && !$("qNextBtn").classList.contains("hidden")) {
+        nextQuestion();
+      }
+    });
+
+    $("qFillSendBtn").onclick = () => sendAnswer($("qFillInput").value);
+    $("qNextBtn").onclick = nextQuestion;
+    $("qQuitBtn").onclick = () => showTab("map");
+
+    $("modeDailyBtn").onclick = () => startGame("daily");
+    $("modeTimeBtn").onclick = () => startGame("time");
+    $("modeEndlessBtn").onclick = () => startGame("endless");
+    $("modeMistakesBtn").onclick = () => startGame("mistakes");
+    $("modeBossBtn").onclick = () => startGame("boss");
+
+    async function loadBoard() {
+      const rows = await api("/board", {
+        period: $("boardPeriod").value,
+        mine: $("boardMine").checked
+      });
+      $("boardBody").innerHTML = rows.map((r, i) => `
+        <tr><td>${i + 1}</td><td>${r.avatar} ${r.name}</td><td>${r.grade}. Sınıf</td><td>${r.p}</td></tr>
+      `).join("");
+    }
+    $("boardRefreshBtn").onclick = loadBoard;
+
+    async function loadStats() {
+      const s = await api("/stats");
+      const acc = s.total.n ? Math.round((s.total.ok / s.total.n) * 100) : 0;
+      $("statsSummary").textContent = `Toplam Çözülen: ${s.total.n} • Doğru: ${s.total.ok} • Başarı: %${acc}`;
+      $("statsTopics").innerHTML = s.topics.map((t) => `
+        <div class="muted" style="margin-bottom: 6px;">${t.name}: ${t.ok}/${t.n} doğru</div>
+      `).join("") || '<div class="muted">Henüz konu istatistiği yok.</div>';
+    }
+
+    $("saveGradeBtn").onclick = async () => {
+      await api("/grade", { grade: Number($("setGrade").value) });
+      user = await api("/me");
+      renderHeader();
+      renderTopics();
+      alert("Sınıf güncellendi.");
+    };
+
+    $("delAccBtn").onclick = async () => {
+      try {
+        await api("/remove", { pass: $("delPass").value });
+        location.reload();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    $("logoutBtn").onclick = async () => {
+      await api("/logout");
+      location.reload();
+    };
+
+    async function loadAdmin() {
+      const prevTopic = $("adminTopicSelect").value;
+      const data = await api("/a_list", { topic: prevTopic || undefined });
+      $("adminTopicSelect").innerHTML = data.topics.map((t) =>
+        `<option value="${t.id}">${t.grade}. Sınıf - ${t.name}</option>`
+      ).join("");
+      if (prevTopic && data.topics.some((t) => t.id === prevTopic)) {
+        $("adminTopicSelect").value = prevTopic;
+      } else if (data.topics[0]) {
+        $("adminTopicSelect").value = data.topics[0].id;
+      }
+      $("adminQBody").innerHTML = data.questions.map((q) => `
+        <tr>
+          <td>${q.text}</td>
+          <td>${q.type}</td>
+          <td>${q.answer}</td>
+          <td><button class="danger" type="button" onclick="delAdminQ(${q.id})">Sil</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.delAdminQ = async (id) => {
+      await api("/a_del", { id });
+      loadAdmin();
+    };
+
+    $("adminTopicSelect").onchange = loadAdmin;
+
+    $("addQBtn").onclick = async () => {
+      const opts = $("newQOpts").value.split(",").map((s) => s.trim()).filter(Boolean);
+      await api("/a_save", {
+        topic: $("adminTopicSelect").value,
+        type: $("newQType").value,
+        level: Number($("newQLevel").value) || 1,
+        text: $("newQText").value.trim(),
+        options: opts,
+        answer: $("newQAns").value.trim(),
+        explain: ""
+      });
+      $("newQText").value = "";
+      $("newQOpts").value = "";
+      $("newQAns").value = "";
+      loadAdmin();
+    };
+
+    (async () => {
+      try {
+        user = await api("/me");
+        enterApp();
+      } catch {
+        setAuthMode("login");
+      }
+    })();
+  </script>
+</body>
+</html>
